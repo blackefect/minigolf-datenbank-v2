@@ -8,7 +8,11 @@
 {% block top %}{{ ui.head('Mein Konto') }}{% endblock %}
 {% block content %}{% if user.must_change %}<p class="note warn">Bitte wähle zuerst ein eigenes Passwort. Das Startpasswort gilt nur für die erste Anmeldung.</p>{{ pw() }}
 {% else %}<div class="cols"><div class="stack"><section class="card"><h2>Angaben</h2><form method="post" class="form">
-  {{ ui.field('name', 'Name', user.name, required=true, maxlength=80, autocomplete='name') }}<div>{{ ui.button('Name speichern') }}</div></form></section>{{ pw() }}
+  {{ ui.field('name', 'Name', user.name, required=true, maxlength=80, autocomplete='name') }}<div>{{ ui.button('Name speichern') }}</div></form></section>
+<section class="card"><h2>Design</h2><p>Gilt nur für dein Konto, auf allen Geräten.</p><form method="post" action="{{ url_for('auth.design') }}" class="form">
+  <h3>Helligkeit</h3>{{ ui.choice('mode', 'Helligkeit', modes.items(), user.design_mode) }}
+  <h3>Farbe</h3>{{ ui.choice('color', 'Farbe', color_names.items(), user.design_color, marks=color_dots) }}
+  <div>{{ ui.button('Design speichern') }}</div></form></section>{{ pw() }}
 <section class="card install"><h2>Auf dem Handy als App</h2><p>Leg das Cockpit auf den Startbildschirm. Es öffnet sich dann ohne Browserleiste.</p><dl class="facts"><dt>iPhone</dt><dd>In Safari auf „Teilen“ und dann „Zum Home-Bildschirm“ tippen. In der App meldest du dich einmal neu an.</dd><dt>Android</dt><dd>In Chrome das Menü öffnen und „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.{% if not request.is_secure %} Ohne HTTPS legt Chrome nur ein Lesezeichen ab.{% endif %}</dd></dl></section></div>
 <section class="card"><h2>Zugang</h2><dl class="facts">{% if user.username %}<dt>Benutzername</dt><dd>{{ user.username }}</dd>{% endif %}{% if user.email %}<dt>E-Mail</dt><dd>{{ user.email }}</dd>{% endif %}
   <dt>Gruppen</dt><dd>{{ groups|map(attribute='name')|join(', ') or 'keine' }}</dd></dl>

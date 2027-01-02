@@ -24,6 +24,8 @@ Dann `http://<server>:8080` öffnen und das Administratorkonto anlegen. Aktualis
 
 Einladung, Registrierung und „Passwort vergessen“ brauchen den E-Mail-Versand: Administration → E-Mail. Dort steht auch das Protokoll der letzten Test-E-Mail (Gespräch mit dem Mailserver, ohne Zugangsdaten).
 
+Unter „Mein Konto“ wählt jeder sein **Design**: Helligkeit (wie das Gerät, hell, dunkel) und Hauptfarbe. Es gilt nur für das eigene Konto, auf allen Geräten (`users.design_mode`, `users.design_color`). Eine weitere Farbe braucht einen Eintrag in `COLORS` (`app/accounts.py`) und ihre Werte in `static/app.css`.
+
 ## Rechte
 
 - **Rolle**: Bündel aus Ansehen, Anlegen, Bearbeiten, Löschen.

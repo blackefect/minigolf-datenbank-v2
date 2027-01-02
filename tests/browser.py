@@ -183,6 +183,16 @@ with sync_playwright() as p:
     g.set_viewport_size({"width":1280,"height":860}); b.goto(URL+"/pistenplaene/?geteilt=1"); expect(b.locator("main .list a")).to_have_count(1); g.goto(URL+"/konto"); g.click("button:has-text('Beenden') >> nth=0"); expect(g.locator(".note.ok")).to_contain_text("beendet")
     g.goto(URL+"/verwaltung/betriebsmodus"); g.click("main summary"); g.screenshot(path=f"/out/{ENG}-modus-zurueck.png",full_page=True); g.click("button:has-text('Jetzt zum Personal Mode')"); expect(g.locator(".note.ok")).to_contain_text("Personal Mode"); b.goto(URL+"/pistenplaene/"); expect(b.locator("main")).to_contain_text("Godesberg")
     g.goto(URL+"/konto"); expect(g.locator("main")).to_contain_text("Bälle: 1"); g.screenshot(path=f"/out/{ENG}-freigeben.png",full_page=True); g.click("main summary"); g.click("text=Jetzt freigeben"); expect(g.locator("text=Private Einträge")).to_have_count(0)
+    # Design je Konto: gewählte Helligkeit schlägt das Gerät, Druck bleibt hell, Kontrast stimmt in jeder Farbe
+    scheme=lambda: g.evaluate("getComputedStyle(document.body).backgroundColor")
+    for color in ("blau","beere","schiefer","gruen"):
+        for mode,bg in (("dunkel","rgb(20, 25, 22)"),("hell","rgb(247, 248, 246)")):
+            g.goto(URL+"/konto"); g.check(f"[name=mode][value={mode}]"); g.check(f"[name=color][value={color}]"); g.click("text=Design speichern"); expect(g.locator(".note.ok")).to_contain_text("Design gespeichert")
+            for scheme_ in ("light","dark"): g.emulate_media(color_scheme=scheme_); assert scheme()==bg,(color,mode,scheme())
+            if mode=="dunkel": g.emulate_media(media="print",color_scheme="light"); assert scheme()!=bg,scheme(); g.emulate_media(media="screen")
+            g.emulate_media(color_scheme="light"); g.reload()             # neu laden, sonst misst JS mitten im Farbübergang
+            for w in (1280,390): g.set_viewport_size({"width":w,"height":860}); r=g.evaluate(JS); assert not r["bad"] and r["wide"]<=0,(color,mode,w,r); g.screenshot(path=f"/out/{ENG}-design-{color}-{mode}-{w}.png",full_page=True)
+    g.set_viewport_size({"width":1280,"height":860}); g.check("[name=mode][value=auto]"); g.click("text=Design speichern"); expect(g.locator("html")).to_have_attribute("data-mode","auto")
     # Test-E-Mail an einen Server, der nicht antwortet: Das Protokoll zeigt, warum
     g.goto(URL+"/verwaltung/e-mail"); g.fill("[name=smtp_host]","db"); g.fill("[name=smtp_port]","1"); g.fill("[name=mail_from]","cockpit@example.org"); g.click("text=Speichern"); g.fill("[name=to]","ada@example.org"); g.click("text=Test-E-Mail senden")
     expect(g.locator(".lines")).to_contain_text("Fehler: Der Mailserver ist nicht erreichbar")

@@ -35,6 +35,12 @@
   --tiny: .75rem; --small: .8125rem; --normal: .9375rem; --h2: 1.0625rem; --h1: 1.5rem;
   --quick: 160ms ease-out;
 }
+/* Design je Konto (Mein Konto → Design); Namen und Farbpunkte in app/accounts.py */
+[data-mode=hell] { color-scheme: light; }
+@media screen { [data-mode=dunkel] { color-scheme: dark; } }     /* gedruckt wird immer hell */
+[data-color=blau] { --primary: light-dark(#2f5f8f, #92bde8); --primary-hover: light-dark(#264e76, #aecdee); --on-primary: light-dark(#ffffff, #0e1c2b); --primary-soft: light-dark(#e5edf5, #22344a); --sage: #8fa3b8; }
+[data-color=beere] { --primary: light-dark(#7d4272, #dba6d0); --primary-hover: light-dark(#67355d, #e6bfde); --on-primary: light-dark(#ffffff, #2a1025); --primary-soft: light-dark(#f4e9f1, #41293b); --sage: #b097aa; }
+[data-color=schiefer] { --primary: light-dark(#4d5b6b, #b4c1cf); --primary-hover: light-dark(#3e4a58, #cad4de); --on-primary: light-dark(#ffffff, #161c23); --primary-soft: light-dark(#e9edf1, #2e3843); --sage: #9aa5b0; }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); background: var(--bg); color: var(--text); font: var(--normal)/1.5 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }

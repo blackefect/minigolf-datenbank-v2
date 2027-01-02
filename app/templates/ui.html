@@ -19,9 +19,9 @@
 
 {% macro dot(color, line=false) %}{% if line %}<svg class="dot line-dot" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" rx="5" fill="{{ color }}"/></svg>{% else %}<svg class="dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="{{ color }}"/></svg>{% endif %}{% endmacro %}
 
-{# Auswahl aus wenigen Möglichkeiten, alle sichtbar #}
-{% macro choice(name, label, options, value, dots=false) %}
-<fieldset class="choice{{ ' colors' if dots }}"><legend class="hide">{{ label }}</legend>{% for k, v in options %}<label><input type="radio" name="{{ name }}" value="{{ k }}"{{ ' checked' if k == value }}><span>{% if dots %}{{ dot(k) }}{% endif %}{{ v }}</span></label>{% endfor %}</fieldset>{% endmacro %}
+{# Auswahl aus wenigen Möglichkeiten, alle sichtbar; marks: Farbpunkt je Schlüssel vor dem Text #}
+{% macro choice(name, label, options, value, dots=false, marks={}) %}
+<fieldset class="choice{{ ' colors' if dots }}"><legend class="hide">{{ label }}</legend>{% for k, v in options %}<label><input type="radio" name="{{ name }}" value="{{ k }}"{{ ' checked' if k == value }}><span>{% if dots or k in marks %}{{ dot(marks.get(k, k)) }}{% endif %}{{ v }}</span></label>{% endfor %}</fieldset>{% endmacro %}
 
 {% macro check(name, label, checked=false, value='1', hint='', disabled=false) %}
 <label class="check"><input type="checkbox" name="{{ name }}" value="{{ value }}"{{ ' checked' if checked }}{{ ' disabled' if disabled }}{{ kwargs|xmlattr }}><span>{{ label }}{% if hint %}<small>{{ hint }}</small>{% endif %}</span></label>{% endmacro %}

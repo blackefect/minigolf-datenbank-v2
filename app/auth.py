@@ -156,7 +156,8 @@ def account():
             flash(str(e), "error")
     groups = db.rows("SELECT g.name FROM groups g JOIN group_members m ON m.group_id = g.id WHERE m.user_id = %s ORDER BY lower(g.name)", (g.user["id"],))
     return render_template("account.html", groups=groups, rights=access.rights_of(g.user), private=modus.private_entries(),
-                           given=modus.shares(), items=modus.shared_items(), received=modus.shares(False), shareable=modus.shareable())
+                           given=modus.shares(), items=modus.shared_items(), received=modus.shares(False), shareable=modus.shareable(),
+                           modes=accounts.MODES, color_names={k: name for k, (name, _) in accounts.COLORS.items()}, color_dots={k: dot for k, (_, dot) in accounts.COLORS.items()})
 
 
 def give(share, *args):
@@ -208,6 +209,18 @@ def release():
     if not modus.shared():
         modus.release()
         flash("Deine Einträge sind jetzt für alle mit Zugriff sichtbar.", "ok")
+    return redirect(url_for(".account"))
+
+
+@bp.post("/konto/design")
+@access.login_required
+def design():
+    mode, color = request.form.get("mode"), request.form.get("color")
+    if mode not in accounts.MODES or color not in accounts.COLORS:
+        flash("Bitte wähle Helligkeit und Farbe aus der Liste.", "error")
+    else:
+        db.run("UPDATE users SET design_mode = %s, design_color = %s WHERE id = %s", (mode, color, g.user["id"]))
+        flash("Design gespeichert.", "ok")
     return redirect(url_for(".account"))
 
 

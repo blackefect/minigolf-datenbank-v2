@@ -293,3 +293,19 @@ def test_web_app(app, admin):
         assert "{}x{}".format(*Image.open(io.BytesIO(app.test_client().get(i["src"]).data)).size) == i["sizes"]
     t = admin.get("/konto")
     assert 'rel="manifest" href="/app.webmanifest"' in t and "app-180.png" in t and "Zum Home-Bildschirm" in t and "Ohne HTTPS" in t
+
+
+def test_design(admin, make, browser):
+    b, _ = make("bob")
+    assert 'data-mode="auto" data-color="gruen"' in b.get("/konto")
+    t = b.post("/konto/design", mode="dunkel", color="blau")
+    assert "Design gespeichert" in t and 'data-mode="dunkel" data-color="blau"' in t and t.count('name="theme-color"') == 1
+    for bad in ({"mode": "x", "color": "blau"}, {"mode": "hell", "color": '"><b>'}, {}):
+        t = b.post("/konto/design", **bad)
+        assert "aus der Liste" in t and 'data-mode="dunkel" data-color="blau"' in t, bad
+    again = browser()
+    assert 'data-mode="dunkel" data-color="blau"' in again.login("bob")          # gilt auf jedem Gerät
+    assert 'data-mode="auto" data-color="gruen"' in admin.get("/konto")           # nur für das eigene Konto
+    assert "data-mode" not in browser().get("/anmelden")
+    browser().post("/konto/design", mode="hell", color="blau")
+    assert 'data-mode="dunkel"' in b.get("/")

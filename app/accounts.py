@@ -11,6 +11,8 @@ import app.settings as settings
 
 STATUS = {"invited": "Eingeladen", "waiting": "Wartet auf Freischaltung", "active": "Aktiv", "locked": "Gesperrt"}
 ORIGIN = {"setup": "Einrichtung", "local": "Lokal angelegt", "invite": "Per E-Mail eingeladen", "registration": "Selbst registriert"}
+MODES = {"auto": "Wie das Gerät", "hell": "Hell", "dunkel": "Dunkel"}
+COLORS = {"gruen": ("Waldgrün", "#356859"), "blau": ("Blau", "#2f5f8f"), "beere": ("Beere", "#7d4272"), "schiefer": ("Schiefer", "#4d5b6b")}     # Werte dazu in app.css
 MIN_PASSWORD = 10
 SESSION_DAYS = 14
 USERNAME = re.compile(r"[a-z0-9][a-z0-9._-]{2,39}")
