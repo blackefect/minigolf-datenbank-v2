@@ -86,6 +86,11 @@ def send(to, subject, body, log=None):
 
 def send_later(to, subject, body):
     """Im Hintergrund: Die Antwortzeit verrät so nicht, ob es zu einer Adresse ein Konto gibt."""
+    send_all([(to, subject, body)])
+
+
+def send_all(mails):
+    """[(Adresse, Betreff, Text)] im Hintergrund, eine nach der anderen."""
     try:
         c = _config()
     except MailError:
@@ -93,8 +98,9 @@ def send_later(to, subject, body):
     log = current_app.logger
 
     def job():
-        try:
-            _send(c, to, subject, body)
-        except MailError as e:
-            log.warning("E-Mail nicht gesendet: %s", e)
+        for to, subject, body in mails:
+            try:
+                _send(c, to, subject, body)
+            except MailError as e:
+                log.warning("E-Mail nicht gesendet: %s", e)
     threading.Thread(target=job, daemon=True).start()

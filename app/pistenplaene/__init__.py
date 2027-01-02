@@ -63,7 +63,7 @@ def report(cid, what="geändert"):
     """Den anderen im Tenant melden. Mehrere Änderungen an einem Plan bleiben eine Nachricht, bis sie gelesen ist."""
     if g.tenant:
         c = named(db.row("SELECT c.*, v.name AS venue, v.place FROM courses c JOIN venues v ON v.id = c.venue_id WHERE c.id = %s", (cid,)))
-        inbox.news(f"hat den Pistenplan „{c['title']}“ {what}.", url_for("pistenplaene.course", cid=cid), f"plan:{cid}:{what}")
+        inbox.news("plaene", f"hat den Pistenplan „{c['title']}“ {what}.", url_for("pistenplaene.course", cid=cid), f"plan:{cid}:{what}")
 
 
 def load_lanes(c, nr=None):
@@ -232,7 +232,7 @@ def course_delete(cid):
     c = load_course(cid)
     db.run("DELETE FROM courses WHERE id = %s", (cid,))
     drop_unused_images()
-    inbox.news(f"hat den Pistenplan „{c['title']}“ gelöscht.")
+    inbox.news("plaene", f"hat den Pistenplan „{c['title']}“ gelöscht.")
     flash(f"Pistenplan „{c['title']}“ gelöscht.", "ok")
     return redirect(url_for(".index"))
 

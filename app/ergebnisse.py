@@ -139,7 +139,7 @@ def grow(t, rounds, end):
 
 
 def new_tournament(tid, name):
-    inbox.news(f"hat das Turnier „{name}“ angelegt.", url_for("ergebnisse.tournament", tid=tid))
+    inbox.news("turniere", f"hat das Turnier „{name}“ angelegt.", url_for("ergebnisse.tournament", tid=tid))
 
 
 def join_tournament(t, vid, system, lanes, day, player):
@@ -298,7 +298,7 @@ def entry():
                     rid = db.value("""INSERT INTO rounds (player_id, venue_id, system, played_on, kind, strokes, note, tournament_id, tournament_round)
                                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""", (p, vid, system, day, "turnier" if played else "training", strokes, note, tid, turn if played else None))
                     if p != me:
-                        inbox.tell([p], f"{g.user['name']} hat eine Runde für dich erfasst: {title}, {sum(strokes)} Schläge.", url_for(".round_", rid=rid), tenant_id=g.tenant["id"])
+                        inbox.tell([p], "runden", f"{g.user['name']} hat eine Runde für dich erfasst: {title}, {sum(strokes)} Schläge.", url_for(".round_", rid=rid), tenant_id=g.tenant["id"])
             if not repeated or f.get("again"):
                 if several:
                     flash("Runde gespeichert." if len(players) == 1 else f"{len(players)} Runden gespeichert.", "ok")
@@ -330,7 +330,7 @@ def edit(rid):
             db.run("UPDATE rounds SET played_on = %s, kind = %s, strokes = %s, note = %s, tournament_id = %s, tournament_round = %s WHERE id = %s",
                    (day, "turnier" if played else "training", strokes, note, tid, turn, rid))
             if g.tenant:
-                inbox.tell([r["player_id"]], f"{g.user['name']} hat deine Runde vom {r['played_on']:%d.%m.%Y} geändert.", url_for(".round_", rid=rid), f"runde:{rid}", g.tenant["id"])
+                inbox.tell([r["player_id"]], "runden", f"{g.user['name']} hat deine Runde vom {r['played_on']:%d.%m.%Y} geändert.", url_for(".round_", rid=rid), f"runde:{rid}", g.tenant["id"])
             flash("Runde gespeichert.", "ok")
             return redirect(url_for(".round_", rid=rid))
         except Invalid as e:
@@ -349,7 +349,7 @@ def delete(rid):
     if not editable(r) or not changeable(r) and not g.user["is_admin"]:
         abort(403)
     db.run("DELETE FROM rounds WHERE id = %s", (rid,))
-    inbox.tell([r["player_id"]], f"{g.user['name']} hat deine Runde vom {r['played_on']:%d.%m.%Y} gelöscht.", tenant_id=g.tenant and g.tenant["id"])
+    inbox.tell([r["player_id"]], "runden", f"{g.user['name']} hat deine Runde vom {r['played_on']:%d.%m.%Y} gelöscht.", tenant_id=g.tenant and g.tenant["id"])
     flash(f"Runde von {r['player']} gelöscht.", "ok")
     return redirect(url_for(".tournament", tid=r["tournament_id"]) if r["tournament_id"] else url_for(".index"))
 
@@ -434,7 +434,7 @@ def tournament_edit(tid):
                 if t["start_on"] == t["end_on"] and start == end:        # eintägig bleibt eintägig: die Runden ziehen mit um
                     db.run("UPDATE rounds SET played_on = %s WHERE tournament_id = %s", (start, tid))
                 db.run("UPDATE tournaments SET name = %(name)s, venue_id = %(venue)s, system = %(system)s, lanes = %(lanes)s, start_on = %(start)s, end_on = %(end)s, rounds = %(rounds)s, note = %(note)s WHERE id = %(id)s", new)
-                inbox.news(f"hat das Turnier „{new['name']}“ geändert.", url_for(".tournament", tid=tid), f"turnier:{tid}")
+                inbox.news("turniere", f"hat das Turnier „{new['name']}“ geändert.", url_for(".tournament", tid=tid), f"turnier:{tid}")
             else:
                 tid = db.value("INSERT INTO tournaments (name, venue_id, system, lanes, start_on, end_on, rounds, note) VALUES (%(name)s, %(venue)s, %(system)s, %(lanes)s, %(start)s, %(end)s, %(rounds)s, %(note)s) RETURNING id", new)
                 join(tid, g.user["id"])
@@ -468,7 +468,7 @@ def tournament_delete(tid):
         abort(403)
     db.run("UPDATE rounds SET tournament_id = NULL, tournament_round = NULL WHERE tournament_id = %s", (tid,))
     db.run("DELETE FROM tournaments WHERE id = %s", (tid,))
-    inbox.news(f"hat das Turnier „{t['name']}“ gelöscht.")
+    inbox.news("turniere", f"hat das Turnier „{t['name']}“ gelöscht.")
     flash(f"Turnier „{t['name']}“ gelöscht.", "ok")
     return redirect(url_for(".tournaments"))
 

@@ -96,7 +96,7 @@ def shares(given=True):
 
 def recipient(ident):
     ident = (ident or "").strip().lower()
-    other = db.row("SELECT id, name, email FROM users WHERE (username = %(i)s OR email = %(i)s) AND status = 'active'", {"i": ident})
+    other = db.row("SELECT id, name, email, mail_topics FROM users WHERE (username = %(i)s OR email = %(i)s) AND status = 'active'", {"i": ident})
     if not other:
         raise Invalid("Es gibt kein aktives Konto mit diesem Benutzernamen oder dieser E-Mail-Adresse.")
     if other["id"] == g.user["id"]:
@@ -113,7 +113,7 @@ def share(ident, modules):
     unshare(other["id"])
     for m in modules:
         db.run("INSERT INTO shares (owner_id, user_id, module) VALUES (%s, %s, %s)", (g.user["id"], other["id"], m))
-    inbox.tell([other["id"]], f"{g.user['name']} teilt mit dir: {', '.join(MODULES[m].name for m in modules)}.", url_for(MODULES[modules[0]].endpoint, geteilt=1), f"teilt:{g.user['id']}")
+    inbox.tell([other["id"]], "teilen", f"{g.user['name']} teilt mit dir: {', '.join(MODULES[m].name for m in modules)}.", url_for(MODULES[modules[0]].endpoint, geteilt=1), f"teilt:{g.user['id']}")
     return other["name"]
 
 
@@ -145,7 +145,7 @@ def share_item(column, iid, ident):
     db.run(f"INSERT INTO item_shares (user_id, {column}) VALUES (%s, %s) ON CONFLICT DO NOTHING", (other["id"], iid))
     page, key = next(i[3:] for i in ITEMS.values() if i[0] == column)
     what = "einen Pistenplan" if column == "course_id" else "eine Runde"
-    inbox.tell([other["id"]], f"{g.user['name']} teilt {what} mit dir.", url_for(page, **{key: iid}), f"teilt:{column}:{iid}")
+    inbox.tell([other["id"]], "teilen", f"{g.user['name']} teilt {what} mit dir.", url_for(page, **{key: iid}), f"teilt:{column}:{iid}")
     return other["name"]
 
 

@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 import psycopg
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from app import access, accounts, db, mail, modus, settings
+from app import access, accounts, db, inbox, mail, modus, settings
 from app.access import ACTIONS, MODULES, admin_only, requires
 from app.accounts import Invalid
 
@@ -167,6 +167,7 @@ def user_status(uid):
         elif to == "active" and u["status"] == "locked":
             db.run("UPDATE users SET status = CASE WHEN password_hash IS NULL THEN 'invited' ELSE 'active' END WHERE id = %s", (uid,))
             flash(f"„{u['name']}“ ist entsperrt.", "ok")
+        inbox.drop(f"freischaltung:{uid}")
     except Invalid as e:
         flash(str(e), "error")
     return redirect(url_for(".user", uid=uid))
@@ -215,6 +216,7 @@ def user_delete(uid):
         flash(str(e), "error")
         return redirect(url_for(".user", uid=uid))
     db.run("DELETE FROM users WHERE id = %s", (uid,))
+    inbox.drop(f"freischaltung:{uid}")
     flash(f"Konto „{u['name']}“ gelöscht.", "ok")
     return redirect(url_for(".users"))
 

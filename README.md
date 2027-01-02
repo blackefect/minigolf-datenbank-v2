@@ -109,7 +109,11 @@ Je Konto eine, über alle Arbeitsbereiche, mit drei Reitern (`app/inbox.py`):
 - **Einladungen** in Tenants.
 - **Termine**: alle kommenden aus meinen Tenants, offene Abfragen zuerst, mit Zusage und Absage an Ort und Stelle.
 
-Module melden Änderungen mit `inbox.news()` an die anderen Mitglieder des Tenants, `inbox.tell()` schreibt an bestimmte Konten.
+Wartet ein selbst registriertes Konto auf die Freischaltung, steht das bei allen in der Inbox, die Konten freischalten dürfen. Ist es entschieden, verschwindet die Nachricht.
+
+**Per E-Mail**: Unter „Mein Konto“ wählt jeder, welche Arten von Nachrichten zusätzlich per E-Mail kommen (`TOPICS` in `app/inbox.py`, `users.mail_topics`, `022_benachrichtigungen.sql`). Anfangs sind es nur Einladungen und neue Konten. Nötig sind ein eingerichteter Versand und eine E-Mail-Adresse am Konto. E-Mails gehen erst raus, wenn die Anfrage gespeichert ist, und dieselbe Meldung zum selben Eintrag erst nach einer Stunde Ruhe wieder. Immer per E-Mail kommen Links zum Passwort, die eigene Freischaltung und die Frage, ob ein Tenant noch gebraucht wird.
+
+Module melden Änderungen mit `inbox.news(art, …)` an die anderen Mitglieder des Tenants, `inbox.tell(konten, art, …)` schreibt an bestimmte Konten.
 
 ## Neues Modul
 

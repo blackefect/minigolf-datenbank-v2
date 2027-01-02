@@ -13,6 +13,10 @@
   <h3>Helligkeit</h3>{{ ui.choice('mode', 'Helligkeit', modes.items(), user.design_mode) }}
   <h3>Farbe</h3>{{ ui.choice('color', 'Farbe', color_names.items(), user.design_color, marks=color_dots) }}
   <div>{{ ui.button('Design speichern') }}</div></form></section>{{ pw() }}
+<section class="card" id="benachrichtigungen"><h2>Benachrichtigungen per E-Mail</h2>{% if not mail_ready %}<p>Der E-Mail-Versand ist noch nicht eingerichtet. Alle Nachrichten stehen in der Inbox.</p>{% elif not user.email %}<p>Zu deinem Konto gehört keine E-Mail-Adresse. Ein Administrator kann sie eintragen. Bis dahin stehen alle Nachrichten in der Inbox.</p>
+{% else %}<p>In der Inbox steht immer alles. Was davon soll zusätzlich an {{ user.email }} gehen?</p><form method="post" action="{{ url_for('auth.notifications') }}" class="form">
+  <fieldset><legend class="hide">Per E-Mail benachrichtigen über</legend>{% for k, (name, hint) in topics.items() %}{{ ui.check('topic', name, k in user.mail_topics, k, hint) }}{% endfor %}</fieldset>
+  <div>{{ ui.button('Benachrichtigungen speichern') }}</div></form>{% endif %}</section>
 <section class="card install"><h2>Auf dem Handy als App</h2><p>Leg das Cockpit auf den Startbildschirm. Es öffnet sich dann ohne Browserleiste.</p><dl class="facts"><dt>iPhone</dt><dd>In Safari auf „Teilen“ und dann „Zum Home-Bildschirm“ tippen. In der App meldest du dich einmal neu an.</dd><dt>Android</dt><dd>In Chrome das Menü öffnen und „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.{% if not request.is_secure %} Ohne HTTPS legt Chrome nur ein Lesezeichen ab.{% endif %}</dd></dl></section></div>
 <section class="card"><h2>Zugang</h2><dl class="facts">{% if user.username %}<dt>Benutzername</dt><dd>{{ user.username }}</dd>{% endif %}{% if user.email %}<dt>E-Mail</dt><dd>{{ user.email }}</dd>{% endif %}
   <dt>Gruppen</dt><dd>{{ groups|map(attribute='name')|join(', ') or 'keine' }}</dd></dl>

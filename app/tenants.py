@@ -127,7 +127,7 @@ def tenant(tid):
     if request.method == "POST":
         try:
             db.run("UPDATE tenants SET name = %s, description = %s WHERE id = %s", (*clean(request.form), tid))
-            inbox.tell_members(tid, "hat die Angaben des Tenants geändert.", f"/tenants/{tid}", f"tenant:{tid}")
+            inbox.tell_members(tid, "tenant", "hat die Angaben des Tenants geändert.", f"/tenants/{tid}", f"tenant:{tid}")
             flash("Tenant gespeichert.", "ok")
             return redirect(url_for(".tenant", tid=tid))
         except Invalid as e:
@@ -146,7 +146,7 @@ def modules(tid):
     changes = [f"{MODULES[k].name} {'ausgeschaltet' if k in off else 'eingeschaltet'}" for k in MODULES if (k in off) != (k in t["modules_off"])]
     if changes:
         db.run("UPDATE tenants SET modules_off = %s WHERE id = %s", (off, tid))
-        inbox.tell_members(tid, f"hat Module umgestellt: {', '.join(changes)}.", home(tid))
+        inbox.tell_members(tid, "tenant", f"hat Module umgestellt: {', '.join(changes)}.", home(tid))
     flash("Module gespeichert.", "ok")
     return redirect(url_for(".tenant", tid=tid))
 
@@ -167,7 +167,7 @@ def role(tid, uid):
         if not admin:
             other_admin(tid, uid, "Das ist der einzige Admin. Ernenne zuerst einen weiteren.")
         name = db.value("UPDATE tenant_members SET is_admin = %s WHERE tenant_id = %s AND user_id = %s RETURNING (SELECT name FROM users WHERE id = user_id)", (admin, tid, uid)) or abort(404)
-        inbox.tell([uid], f"{g.user['name']} hat dich zum {'Admin' if admin else 'Mitglied'} gemacht.", f"/tenants/{tid}", f"rolle:{tid}", tid)
+        inbox.tell([uid], "tenant", f"{g.user['name']} hat dich zum {'Admin' if admin else 'Mitglied'} gemacht.", f"/tenants/{tid}", f"rolle:{tid}", tid)
         flash(f"{name} ist jetzt {'Admin' if admin else 'Mitglied'}.", "ok")
     except Invalid as e:
         flash(str(e), "error")
@@ -182,7 +182,7 @@ def remove(tid, uid):
         abort(400)                                                          # dafür gibt es „verlassen“
     db.run("DELETE FROM tenant_members WHERE tenant_id = %s AND user_id = %s RETURNING user_id", (tid, uid)).fetchone() or abort(404)
     db.run("UPDATE tenants SET creator_id = %s WHERE id = %s AND creator_id = %s", (g.user["id"], tid, uid))       # ein Ausgeschlossener bekommt später keinen Zugriff zurück
-    inbox.tell([uid], f"{g.user['name']} hat dich aus dem Tenant „{t['name']}“ entfernt.")
+    inbox.tell([uid], "tenant", f"{g.user['name']} hat dich aus dem Tenant „{t['name']}“ entfernt.")
     flash("Mitglied entfernt. Was es hier angelegt hat, bleibt im Tenant.", "ok")
     return redirect(url_for(".tenant", tid=tid))
 
@@ -197,7 +197,7 @@ def leave(tid):
         flash(str(e), "error")
         return redirect(url_for(".tenant", tid=tid))
     db.run("DELETE FROM tenant_members WHERE tenant_id = %s AND user_id = %s", (tid, g.user["id"]))
-    inbox.tell_members(tid, "hat den Tenant verlassen.", f"/tenants/{tid}")
+    inbox.tell_members(tid, "tenant", "hat den Tenant verlassen.", f"/tenants/{tid}")
     flash(f"Du hast „{t['name']}“ verlassen.", "ok")
     return redirect("/tenants/")                                            # ohne url_for: der Arbeitsbereich dieser Adresse ist jetzt vielleicht zu
 
@@ -227,7 +227,7 @@ def invite(tid):
         iid = db.value("""INSERT INTO tenant_invites (tenant_id, user_id, invited_by, expires) VALUES (%s, %s, %s, now() + %s)
                           ON CONFLICT (tenant_id, user_id) DO UPDATE SET invited_by = EXCLUDED.invited_by, expires = EXCLUDED.expires RETURNING id""", (tid, other["id"], g.user["id"], INVITE))
         flash(f"{other['name']} ist eingeladen und sieht die Einladung in der Inbox.", "ok")
-        if other["email"]:
+        if other["email"] and "einladungen" in other["mail_topics"]:
             mail.send_later(other["email"], "Einladung in einen Tenant", f"Hallo {other['name']},\n\n{g.user['name']} lädt dich in den Tenant „{t['name']}“ ein. Dort teilt ihr alle Daten. Hier nimmst du an oder lehnst ab:\n\n"
                             f"{settings.get('base_url')}/tenants/einladung/{tokens().dumps(iid)}\n\nDie Einladung gilt {INVITE.days} Tage.")
     except Invalid as e:
@@ -261,11 +261,11 @@ def answer(token):
         return render_template("tenants/invite.html", i={**i, "token": token})
     db.run("DELETE FROM tenant_invites WHERE id = %s", (i["id"],))
     if request.form.get("answer") != "annehmen":
-        inbox.tell([i["invited_by"]], f"{g.user['name']} hat die Einladung abgelehnt.", tenant_id=i["tenant_id"])
+        inbox.tell([i["invited_by"]], "tenant", f"{g.user['name']} hat die Einladung abgelehnt.", tenant_id=i["tenant_id"])
         flash(f"Einladung in „{i['name']}“ abgelehnt.", "ok")
         return redirect("/tenants/")
     db.run("INSERT INTO tenant_members (tenant_id, user_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (i["tenant_id"], g.user["id"]))
-    inbox.tell_members(i["tenant_id"], "ist jetzt Mitglied.", f"/tenants/{i['tenant_id']}")
+    inbox.tell_members(i["tenant_id"], "tenant", "ist jetzt Mitglied.", f"/tenants/{i['tenant_id']}")
     flash(f"Du bist jetzt Mitglied in „{i['name']}“.", "ok")
     return redirect(home(i["tenant_id"]))
 
@@ -291,7 +291,7 @@ def copy(kind, iid):
         member(int(to), g.user["id"]) or abort(404)
         with modus.inside(int(to)):
             kopieren.copy(kind, row, int(to))
-        inbox.tell_members(int(to), f"hat etwas in den Tenant kopiert: {kopieren.NAMES[kind]}.", f"{home(to)}{kopieren.KINDS[kind][0]}/")
+        inbox.tell_members(int(to), "tenant", f"hat etwas in den Tenant kopiert: {kopieren.NAMES[kind]}.", f"{home(to)}{kopieren.KINDS[kind][0]}/")
         flash(f"In den Tenant „{options[to]}“ kopiert. Original und Kopie sind unabhängig voneinander.", "ok")
     except Invalid as e:
         flash(str(e), "error")
@@ -323,7 +323,7 @@ def delete(tid):
     if request.method == "POST":
         if " ".join(request.form.get("name", "").split()).lower() == t["name"].lower():
             members = [r["user_id"] for r in db.rows("SELECT user_id FROM tenant_members WHERE tenant_id = %s", (tid,))]
-            inbox.tell(members, f"{g.user['name']} hat den Tenant „{t['name']}“ mit allen Daten gelöscht.")
+            inbox.tell(members, "tenant", f"{g.user['name']} hat den Tenant „{t['name']}“ mit allen Daten gelöscht.")
             with db.unscoped():
                 erase(tid)
             flash(f"Tenant „{t['name']}“ und seine Daten sind gelöscht.", "ok")

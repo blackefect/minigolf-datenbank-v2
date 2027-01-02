@@ -48,6 +48,12 @@ def rights_of(user):
     return out
 
 
+def holders(module, action):
+    """Aktive Konten, die das außerhalb der Tenants dürfen: Administratoren und wer das Recht über eine Gruppe hat."""
+    return [r["id"] for r in db.rows("""SELECT id FROM users u WHERE status = 'active' AND (is_admin OR EXISTS (SELECT 1 FROM group_members m JOIN group_roles gr USING (group_id)
+                                        JOIN roles r ON r.id = gr.role_id WHERE m.user_id = u.id AND gr.module = %s AND %s = ANY(r.actions)))""", (module, action))]
+
+
 def can(module, action="ansehen"):
     if not g.get("user"):
         return False

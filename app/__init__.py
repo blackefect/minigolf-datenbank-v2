@@ -33,6 +33,7 @@ def create_app():
     if os.environ.get("TRUST_PROXY") == "1":
         app.wsgi_app = ProxyFix(app.wsgi_app)
     app.wsgi_app = tenants.Path(app.wsgi_app)
+    app.after_request(inbox.deliver)                    # vor db.init eingetragen, läuft also nach dem Speichern
     db.init(app, os.environ["DATABASE_URL"])
 
     @app.before_request
@@ -89,6 +90,7 @@ def create_app():
     def in_use(e):
         """Etwas hängt noch daran, das der Nutzer nicht sieht; was er sieht, melden die Module vorher selbst."""
         g.db.rollback()
+        g.pop("mails", None)
         flash("Das geht nicht, weil Einträge anderer Benutzer daran hängen.", "error")
         return redirect(request.referrer or url_for("home"))
 

@@ -3,7 +3,7 @@ import hmac
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
-from app import COOKIE, access, accounts, db, modus, settings, tenants
+from app import COOKIE, access, accounts, db, inbox, modus, settings, tenants
 from app.accounts import Invalid
 
 bp = Blueprint("auth", __name__)
@@ -135,6 +135,8 @@ def new_password(token):
             if status == "invited":
                 status = "waiting" if u["origin"] == "registration" and settings.get("approval") else "active"
                 db.run("UPDATE users SET status = %s WHERE id = %s", (status, u["id"]))
+                if status == "waiting":
+                    inbox.tell(access.holders("benutzer", "bearbeiten"), "freischaltung", f"{u['name']} ({u['email']}) wartet auf die Freischaltung.", url_for("admin.user", uid=u["id"]), f"freischaltung:{u['id']}")
             if status == "waiting":
                 return render_template("sent.html", title="Adresse bestätigt", email=None,
                                        text="Ein Administrator schaltet dein Konto noch frei. Du bekommst dann eine E-Mail.")
@@ -156,8 +158,23 @@ def account():
             flash(str(e), "error")
     groups = db.rows("SELECT g.name FROM groups g JOIN group_members m ON m.group_id = g.id WHERE m.user_id = %s ORDER BY lower(g.name)", (g.user["id"],))
     return render_template("account.html", groups=groups, rights=access.rights_of(g.user), private=modus.private_entries(),
-                           given=modus.shares(), items=modus.shared_items(), received=modus.shares(False), shareable=modus.shareable(),
+                           given=modus.shares(), items=modus.shared_items(), received=modus.shares(False), shareable=modus.shareable(), topics=topics(),
                            modes=accounts.MODES, color_names={k: name for k, (name, _) in accounts.COLORS.items()}, color_dots={k: dot for k, (_, dot) in accounts.COLORS.items()})
+
+
+def topics():
+    """Arten von Nachrichten, die dieses Konto überhaupt bekommen kann."""
+    return {k: t for k, t in inbox.TOPICS.items() if k != "freischaltung" or access.can("benutzer", "bearbeiten")}
+
+
+@bp.post("/konto/benachrichtigungen")
+@access.login_required
+def notifications():
+    offered, chosen = topics(), request.form.getlist("topic")
+    keep = [k for k in inbox.TOPICS if (k in chosen if k in offered else k in g.user["mail_topics"])]       # was die Seite nicht zeigt, bleibt, wie es war
+    db.run("UPDATE users SET mail_topics = %s WHERE id = %s", (keep, g.user["id"]))
+    flash("Benachrichtigungen gespeichert.", "ok")
+    return redirect(url_for(".account"))
 
 
 def give(share, *args):

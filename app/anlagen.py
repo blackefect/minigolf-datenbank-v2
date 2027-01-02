@@ -64,11 +64,11 @@ def edit(vid):
             if any(map(editable, db.rows("SELECT * FROM venues WHERE lower(name) = lower(%s) AND lower(place) = lower(%s) AND id IS DISTINCT FROM %s", (new["name"], new["place"], vid)))):
                 raise Invalid("Diese Anlage gibt es schon. Gleiche Namen gehen nur mit verschiedenen Orten.")
             if vid:
-                inbox.news(f"hat die Anlage „{new['name']}“ geändert.", url_for(".venue", vid=vid), f"anlage:{vid}")
+                inbox.news("anlagen", f"hat die Anlage „{new['name']}“ geändert.", url_for(".venue", vid=vid), f"anlage:{vid}")
                 db.run("UPDATE venues SET name = %(name)s, place = %(place)s, state = %(state)s, address = %(address)s, website = %(website)s, notes = %(notes)s WHERE id = %(id)s", {**new, "id": vid})
             else:
                 vid = db.value("INSERT INTO venues (name, place, state, address, website, notes) VALUES (%(name)s, %(place)s, %(state)s, %(address)s, %(website)s, %(notes)s) RETURNING id", new)
-                inbox.news(f"hat die Anlage „{new['name']}“ angelegt.", url_for(".venue", vid=vid))
+                inbox.news("anlagen", f"hat die Anlage „{new['name']}“ angelegt.", url_for(".venue", vid=vid))
             flash(f"Anlage „{new['name']}“ gespeichert.", "ok")
             return redirect(url_for(".venue", vid=vid))
         except Invalid as e:
@@ -89,6 +89,6 @@ def delete(vid):
         flash("Zu dieser Anlage gibt es Runden oder Turniere. Lösche sie zuerst.", "error")
         return redirect(url_for(".venue", vid=vid))
     db.run("DELETE FROM venues WHERE id = %s", (vid,))
-    inbox.news(f"hat die Anlage „{v['name']}“ gelöscht.")
+    inbox.news("anlagen", f"hat die Anlage „{v['name']}“ gelöscht.")
     flash(f"Anlage „{v['name']}“ gelöscht.", "ok")
     return redirect(url_for(".index"))

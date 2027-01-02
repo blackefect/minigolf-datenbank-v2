@@ -196,6 +196,14 @@ with sync_playwright() as p:
     # Test-E-Mail an einen Server, der nicht antwortet: Das Protokoll zeigt, warum
     g.goto(URL+"/verwaltung/e-mail"); g.fill("[name=smtp_host]","db"); g.fill("[name=smtp_port]","1"); g.fill("[name=mail_from]","cockpit@example.org"); g.click("text=Speichern"); g.fill("[name=to]","ada@example.org"); g.click("text=Test-E-Mail senden")
     expect(g.locator(".lines")).to_contain_text("Fehler: Der Mailserver ist nicht erreichbar")
+    # Benachrichtigungen: erst mit Adresse am Konto wählbar
+    g.goto(URL+"/konto"); expect(g.locator("#benachrichtigungen")).to_contain_text("keine E-Mail-Adresse")
+    g.goto(URL+"/verwaltung/benutzer/1"); g.fill("[name=email]","ada@example.org"); g.click("button:text-is('Speichern')"); g.goto(URL+"/inbox/"); g.click("text=E-Mails einstellen")
+    expect(g.locator("[name=topic]:checked")).to_have_count(2); g.check("[name=topic][value=termine]"); g.uncheck("[name=topic][value=einladungen]"); g.click("text=Benachrichtigungen speichern"); expect(g.locator(".note.ok")).to_contain_text("gespeichert")
+    expect(g.locator("[name=topic][value=termine]")).to_be_checked(); expect(g.locator("[name=topic][value=einladungen]")).not_to_be_checked()
+    for w in (1280,390):
+        g.set_viewport_size({"width":w,"height":860}); r=g.evaluate(JS); assert not r["bad"] and r["wide"]<=0,(w,r); g.locator("#benachrichtigungen").screenshot(path=f"/out/{ENG}-benachrichtigungen-{w}.png")
+    g.goto(URL+"/inbox/"); g.screenshot(path=f"/out/{ENG}-inbox-kopf-390.png"); g.set_viewport_size({"width":1280,"height":860})
     # Tenants: anlegen, einladen, annehmen, wechseln, kopieren; draußen bleibt alles, wie es war
     shot=lambda q,n,full=True: [q.set_viewport_size({"width":w,"height":860}) or q.screenshot(path=f"/out/{ENG}-tenant-{n}-{w}.png",full_page=full) for w in (390,1280)]
     g.goto(URL+"/"); space=lambda q: q.locator(".spaces summary b"); expect(space(g)).to_have_text("Gemeinsam"); g.click(".spaces summary"); g.click("text=Tenants verwalten"); shot(g,"leer"); g.click("text=Tenant anlegen"); g.fill("[name=name]","Mannschaft Bodendorf"); g.fill("[name=description]","Verbandsliga 2027"); g.click("button:has-text('Tenant anlegen')"); expect(g.locator("h1")).to_have_text("Mannschaft Bodendorf")

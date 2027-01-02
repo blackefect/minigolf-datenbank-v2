@@ -128,10 +128,11 @@ def edit(eid):
                 db.run("UPDATE events SET kind = %(kind)s, title = %(title)s, day = %(day)s, last_day = %(last_day)s, starts = %(starts)s, place = %(place)s, notes = %(notes)s, reply_by = %(reply_by)s WHERE id = %(id)s", {**new, "id": eid})
                 if moved:                                               # die Antworten galten dem alten Tag
                     db.run("DELETE FROM event_replies WHERE event_id = %s", (eid,))
-                inbox.news(f"hat den Termin „{new['title']}“ verschoben: {when(new)}. Bitte antworte noch einmal." if moved else f"hat den Termin „{new['title']}“ geändert.", url_for(".event", eid=eid), f"termin:{eid}:{moved}")
+                inbox.news("termine", f"hat den Termin „{new['title']}“ verschoben: {when(new)}. Bitte antworte noch einmal." if moved else f"hat den Termin „{new['title']}“ geändert.", url_for(".event", eid=eid), f"termin:{eid}:{moved}")
                 flash("Termin verschoben. Alle werden neu gefragt." if moved else "Termin gespeichert.", "ok")
             else:
                 eid = db.value("INSERT INTO events (kind, title, day, last_day, starts, place, notes, reply_by) VALUES (%(kind)s, %(title)s, %(day)s, %(last_day)s, %(starts)s, %(place)s, %(notes)s, %(reply_by)s) RETURNING id", new)
+                inbox.write(inbox.others(g.tenant["id"]), "termine", f"{g.user['name']} hat den Termin „{new['title']}“ angelegt: {when(new)}. Bist du dabei?", url_for(".event", eid=eid), g.tenant["id"])      # in der Inbox steht er schon unter „Termine“
                 flash("Termin angelegt. Alle Mitglieder sehen die Abfrage in ihrer Inbox.", "ok")
             return redirect(url_for(".event", eid=eid))
         except Invalid as error:
@@ -148,7 +149,7 @@ def cancel(eid):
     off = request.form.get("cancelled") == "1"
     if off != e["cancelled"]:
         db.run("UPDATE events SET cancelled = %s WHERE id = %s", (off, eid))
-        inbox.news(f"hat den Termin „{e['title']}“ am {e['day']:%d.%m.%Y} abgesagt." if off else f"hat die Absage zurückgenommen: „{e['title']}“ am {e['day']:%d.%m.%Y} findet statt.", url_for(".event", eid=eid), f"termin:{eid}:absage")
+        inbox.news("termine", f"hat den Termin „{e['title']}“ am {e['day']:%d.%m.%Y} abgesagt." if off else f"hat die Absage zurückgenommen: „{e['title']}“ am {e['day']:%d.%m.%Y} findet statt.", url_for(".event", eid=eid), f"termin:{eid}:absage")
     flash("Termin abgesagt. Alle sehen das in ihrer Inbox." if off else "Der Termin findet wieder statt.", "ok")
     return redirect(url_for(".event", eid=eid))
 
@@ -159,6 +160,6 @@ def delete(eid):
     e = load(eid)
     db.run("DELETE FROM events WHERE id = %s", (eid,))
     if e["last_day"] >= today() and not e["cancelled"]:
-        inbox.news(f"hat den Termin „{e['title']}“ am {e['day']:%d.%m.%Y} gelöscht.")
+        inbox.news("termine", f"hat den Termin „{e['title']}“ am {e['day']:%d.%m.%Y} gelöscht.")
     flash(f"Termin „{e['title']}“ gelöscht.", "ok")
     return redirect(url_for(".index"))
