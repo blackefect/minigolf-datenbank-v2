@@ -308,4 +308,6 @@ def test_design(admin, make, browser):
     assert 'data-mode="auto" data-color="gruen"' in admin.get("/konto")           # nur für das eigene Konto
     assert "data-mode" not in browser().get("/anmelden")
     browser().post("/konto/design", mode="hell", color="blau")
+    t = admin.get("/verwaltung/betriebsmodus")                                      # das Design überdeckt den Betriebsmodus nicht
+    assert t.index("Personal Mode</b>") < t.index(">Aktiv<") < t.index("Shared Mode</b>")
     assert 'data-mode="dunkel"' in b.get("/")
